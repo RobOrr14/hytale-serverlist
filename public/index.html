@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hytale Server List</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+        
+        h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .add-server-form {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        input, textarea, select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+        
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+        
+        button {
+            background: #667eea;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #764ba2;
+        }
+        
+        .server-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+        
+        .server-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+        
+        .server-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        
+        .server-name {
+            font-size: 1.5em;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .server-ip {
+            font-family: monospace;
+            background: #f5f5f5;
+            padding: 8px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+        
+        .server-description {
+            color: #666;
+            margin-bottom: 15px;
+        }
+        
+        .server-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .game-mode {
+            background: #667eea;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.9em;
+        }
+        
+        .vote-btn {
+            background: #4CAF50;
+            padding: 8px 15px;
+            font-size: 0.9em;
+        }
+        
+        .vote-btn:hover {
+            background: #45a049;
+        }
+        
+        .votes {
+            margin-left: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎮 Hytale Server List</h1>
+            <p class="subtitle">Find the best Hytale servers to play on!</p>
+        </header>
+        
+        <div class="add-server-form">
+            <h2>Add Your Server</h2>
+            <form id="serverForm">
+                <div class="form-group">
+                    <label>Server Name</label>
+                    <input type="text" id="name" required>
+                </div>
+                <div class="form-group">
+                    <label>Server IP</label>
+                    <input type="text" id="ip" placeholder="play.yourserver.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="description" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Game Mode</label>
+                    <select id="gameMode" required>
+                        <option value="Survival">Survival</option>
+                        <option value="Creative">Creative</option>
+                        <option value="Adventure">Adventure</option>
+                        <option value="Minigames">Minigames</option>
+                        <option value="RPG">RPG</option>
+                        <option value="PvP">PvP</option>
+                    </select>
+                </div>
+                <button type="submit">Add Server</button>
+            </form>
+        </div>
+        
+        <div class="server-list" id="serverList"></div>
+    </div>
+    
+    <script>
+        const API_URL = window.location.hostname === 'localhost' 
+            ? 'http://localhost:3000' 
+            : '';
+        
+        // Load servers
+        async function loadServers() {
+            const response = await fetch(`${API_URL}/api/servers`);
+            const servers = await response.json();
+            displayServers(servers);
+        }
+        
+        // Display servers
+        function displayServers(servers) {
+            const serverList = document.getElementById('serverList');
+            serverList.innerHTML = servers.map(server => `
+                <div class="server-card">
+                    <div class="server-name">${server.name}</div>
+                    <div class="server-ip" onclick="copyIP('${server.ip}')" title="Click to copy">${server.ip}</div>
+                    <div class="server-description">${server.description}</div>
+                    <div class="server-meta">
+                        <span class="game-mode">${server.gameMode}</span>
+                        <div>
+                            <button class="vote-btn" onclick="vote(${server.id})">👍 Vote</button>
+                            <span class="votes">${server.votes} votes</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // Add server
+        document.getElementById('serverForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const server = {
+                name: document.getElementById('name').value,
+                ip: document.getElementById('ip').value,
+                description: document.getElementById('description').value,
+                gameMode: document.getElementById('gameMode').value
+            };
+            
+            await fetch(`${API_URL}/api/servers`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(server)
+            });
+            
+            e.target.reset();
+            loadServers();
+        });
+        
+        // Vote
+        async function vote(id) {
+            await fetch(`${API_URL}/api/servers/${id}/vote`, { method: 'POST' });
+            loadServers();
+        }
+        
+        // Copy IP
+        function copyIP(ip) {
+            navigator.clipboard.writeText(ip);
+            alert('IP copied to clipboard!');
+        }
+        
+        // Initial load
+        loadServers();
+    </script>
+</body>
+</html>
